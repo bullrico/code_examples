@@ -1,0 +1,65 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app_password}
+      POSTGRES_DB: ${POSTGRES_DB:-app_development}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-app_user}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  rails:
+    image: ruby:3.3.0
+    working_dir: /app
+    command: >
+      bash -c "
+      gem install rails &&
+      rails new . --api --database=postgresql --skip-git --force &&
+      bundle add faraday faraday-retry connection_pool &&
+      cp /custom_code/ai_service.rb app/services/ &&
+      cp /custom_code/test_controller.rb app/controllers/ &&
+      cp /custom_code/routes.rb config/ &&
+      rails db:create 2>/dev/null || true &&
+      rails server -b 0.0.0.0"
+    volumes:
+      - ./rails_app:/custom_code:ro
+      - rails_storage:/app
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-app_user}:${POSTGRES_PASSWORD:-app_password}@postgres:5432/${POSTGRES_DB:-app_development}
+      AI_SERVICE_URL: http://fastapi:8001
+      API_SECRET: ${API_SECRET:-default-secret-change-in-production}
+      RAILS_ENV: development
+      RAILS_LOG_TO_STDOUT: "true"
+      SOLID_QUEUE_IN_PROCESS: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fastapi:
+    build:
+      context: ./ai_service
+      dockerfile: Dockerfile
+    command: uvicorn main:app --host 0.0.0.0 --port 8001 --reload
+    volumes:
+      - ./ai_service:/app
+      - ./models:/models
+    ports:
+      - "8001:8001"
+    environment:
+      API_SECRET: ${API_SECRET:-default-secret-change-in-production}
+      MODEL_PATH: /models/llama-2-7b-chat.Q4_K_M.gguf
+      LOG_LEVEL: info
+      MOCK_MODE: "true"
+
+volumes:
+  postgres_data:
+  rails_storage:

@@ -1,0 +1,47 @@
+# Rails (for any Rails projects)
+*/rails/tmp/
+*/rails/log/
+*/rails/storage/
+*/rails/.bundle
+*/rails/vendor/bundle/
+*/rails/vendor/cache/
+*/rails/public/system/
+*/rails/public/uploads/
+*/rails/public/assets/
+*/rails/node_modules/
+*/rails/yarn-error.log
+*/rails/config/master.key
+*/rails/config/credentials.yml.enc
+*/rails/.byebug_history
+*/rails/.idea/
+*/rails/.vscode/
+*/rails/db/*.sqlite3
+*/rails/db/*.sqlite3-journal
+*/rails/db/*.sqlite3-*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Models (large files)
+*/models/*.gguf
+*/models/*.bin
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
